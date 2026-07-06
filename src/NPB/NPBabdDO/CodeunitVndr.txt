@@ -1,0 +1,83 @@
+codeunit 50014 "PostedShipment Subscriber"
+{
+    // version DGW
+
+    // #DGW - Nanang - 23/11/2018
+    // * Subscribe to PostedShipment
+    //   (DataPostedShipment,DataHeaderInsert,DataLineInsert)
+    //   _001 :: get vehicle no  (WhseShptHeader) and save to temporary variable (vehicleNo)
+    //           get Document No., Line No., No., note and save to temporary table (shipmentLineBuffer)
+    //   _002 :: update vehicle no from temporary varibale (vehicleNo) ON SalesShpHdr
+    //   _003 :: update notes (Line) from temporary table (shipmentLineBuffer) ON SalesShipmentLine
+    
+    EventSubscriberInstance = StaticAutomatic;
+    SingleInstance = true;
+
+    Permissions = TableData "Sales Shipment Header" = m,
+                  TableData "Sales Shipment Line" = m;
+
+    trigger OnRun()
+    begin
+    end;
+
+    var
+        vehicleNo: Code[20];
+        shipmentLineBuffer: Record "Sales Shipment Buffer" temporary;
+        whShptHdr: Record "Warehouse Shipment Header";
+        WhShptLine: Record "Warehouse Shipment Line";
+        SalesShpHdr: Record "Sales Shipment Header";
+        SalesShpLine: Record "Sales Shipment Line";
+
+    [EventSubscriber(ObjectType::Codeunit, 5763, 'OnAfterCheckWhseShptLines', '', false, false)]
+    procedure DataPostedShipment(var WhseShptHeader: Record "Warehouse Shipment Header";var WhseShptLine: Record "Warehouse Shipment Line")
+    begin
+        //>#DGW_001
+        whShptHdr.Get(WhseShptLine."No.");
+        vehicleNo := whShptHdr."vehicle no.";
+        if shipmentLineBuffer.IsTemporary then
+         shipmentLineBuffer.DeleteAll;
+
+        WhShptLine.Reset;
+        WhShptLine.SetRange("No.", whShptHdr."No.");
+        if WhShptLine.FindSet then begin
+        repeat
+          shipmentLineBuffer.Init;
+          shipmentLineBuffer."Document No." := WhShptLine."Source No.";
+          shipmentLineBuffer."Line No." := WhShptLine."Line No.";
+          shipmentLineBuffer."No." := WhShptLine."No.";
+          shipmentLineBuffer.notes := WhShptLine.notes;
+          shipmentLineBuffer.Insert;
+        until WhShptLine.Next = 0
+        end;
+        //<
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, 80, 'OnAfterSalesShptHeaderInsert', '', false, false)]
+    procedure DataHeaderInsert(SalesShipmentHeader: Record "Sales Shipment Header";SalesHeader: Record "Sales Header")
+    begin
+        //>#DGW_002
+        SalesShpHdr.Get(SalesShipmentHeader."No.");
+        SalesShpHdr."vehicle no." := vehicleNo;
+        SalesShpHdr.Modify;
+        //<
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, 80, 'OnAfterSalesShptLineInsert', '', false, false)]
+    procedure DataLineInsert(SalesShipmentLine: Record "Sales Shipment Line";SalesLine: Record "Sales Line")
+    begin
+        //>#DGW_003
+        shipmentLineBuffer.Reset;
+        shipmentLineBuffer.SetRange("Document No.",SalesLine."Document No.");
+        if shipmentLineBuffer.FindSet then begin
+        repeat
+        if (SalesLine."Document No." = SalesShipmentLine."Order No.") and (SalesLine."Line No." = SalesShipmentLine."Order Line No.")
+          then begin
+            SalesShipmentLine.notes := shipmentLineBuffer.notes;
+            SalesShipmentLine.Modify;
+        end
+        until shipmentLineBuffer.Next = 0
+        end;
+        //<
+    end;
+}
+

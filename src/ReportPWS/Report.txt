@@ -1,0 +1,74 @@
+BC DGW Sandbox-040724-0637
+
+Request Pak Samsurizal
+1. Penambahan field Area dari SO dan kebawa sampai SI, PSI, PSIL & PSCML > dalam bentuk master data
+2. Report SO Outstanding Lines > munculkan field Planned Delivery Date, source dari SO Lines
+3. Penambahan field "Notes" di SO untuk catatan pengiriman barang, muncul di SO Outstanding Lines
+4. Penambahan alamat Ship to di cetakan NPB (refer ke data SO)
+5. Transport Type, No Polisi / No. Container, Nama Ekspedisi > input dari Warehouse Shipment kebawa ke Posted Sales Shipment (jika SO), Posted Warehouse Shipment (jika TO), dan PSIL
+6. Report Posted Warehouse Shipment > template akan dikirimkan oleh pak Samsurizal
+7. Tambah Field Parent Customer no & paren customer Name
+
+Revisi & Tambahan After Demo
+1. Tambah field description lagi di warehouse shipment, kebawa sampai DO
+2. Quantity to ship otomatis Ketika isi quantity npb
+3. Print DO kanan Bawah: Remark, Description. Kiri Bawah:Nama Expedisi, Jenis Kendaraan, No Kendaraan, No Container.
+4. Di npb print munculin nama expedisi
+5. buatin sub baru kaya additional data FIT
+6. munculin semua field custom di DO
+7. Di PSIL & PSCML area ambil namenya
+
+Check flow
+SO -> WS -> PWS -> DO -> PSI -> PSCM
+
+Request Bu There
+Duplicate report SO Outstanding Lines dengan tambahan ambil semua lines termasuk yang sudah complete
+Done: SO Outstanding Lines IT
+
+Request Pak Agung
+Buat shipment report dari sales shipment dan transfer order source posted warehouse shipment
+Done: Shipment Report
+
+List Data yang perlu di Configuration Package
+Table 18 Customer
+Field 50011 untuk 50200
+Field 50010 untuk 50201
+
+Table 7320 Warehouse Shipment Header
+Field 5000 untuk 50201
+Field 5001 untuk 50202
+
+Table 50000 Remark Gits
+Field 6 filter(Table no = 7320, Document No = no Warehouse Shipment, Type = Body)untuk table 7320 field 50200
+Field 6 filter(Table no = 7320, Document No = no Warehouse Shipment, Type = Tail)untuk table 7320 field 50205
+
+table 7321 Warehouse Shipment Line
+field 50007 untuk 50200
+field 50008 untuk 50202
+field 50009 untuk 50201
+
+table 7322 Posted Warehouse Shipment Header
+Field 5000 untuk 50201
+Field 5001 untuk 50202
+
+Table 50000 Remark Gits
+Field 6 filter(Table no = 7322, Document No = no Post Warehouse Shipment, Type = Body)untuk table 7322 field 50200
+Field 6 filter(Table no = 7322, Document No = no Post Warehouse Shipment, Type = Tail)untuk table 7322 field 50205
+
+table 7323 Posted Warehouse Shipment Line
+field 50007 untuk 50200
+field 50008 untuk 50202
+field 50009 untuk 50201
+
+table 110 Sales Shipment Header
+Field 5020 untuk 50201
+Field 5021 untuk 50202
+
+Table 50000 Remark Gits
+Field 6 filter(Table no = 110, Document No = no Post Warehouse Shipment, Type = Body)untuk table 110 field 50200
+Field 6 filter(Table no = 110, Document No = no Post Warehouse Shipment, Type = Tail)untuk table 110 field 50205
+
+table 111 Sales Shipment Line
+field 50007 untuk 50200
+field 50008 untuk 50202
+field 50009 untuk 50201

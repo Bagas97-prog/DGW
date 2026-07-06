@@ -1,0 +1,65 @@
+// codeunit 50202 "Post Warehouse Shipment"
+// {
+//     Permissions = tabledata "Posted Whse. Shipment Header" = RIMD,
+//                  tabledata "Posted Whse. Shipment Line" = RIMD,
+//                  tabledata "Sales Shipment Header" = RIMD,
+//                  tabledata "Sales Shipment Line" = RIMD;
+
+//     procedure PostHeader(WSno: Code[20]; Description: Text[300]; Vehtyp: Code[50]; Expe: Code[100])
+//     var
+//         PosWarShip: Record "Posted Whse. Shipment Header";
+//         PosWarShipLine: Record "Posted Whse. Shipment Line";
+//         SalShip: Record "Sales Shipment Header";
+//     begin
+//         // Message('PostHeader In');
+//         PosWarShip.Reset();
+//         PosWarShip.SetRange("Whse. Shipment No.", WSno);
+//         if PosWarShip.FindLast() then begin
+//             // Message('First if');
+//             PosWarShipLine.Reset();
+//             PosWarShipLine.SetRange("No.", PosWarShip."No.");
+//             if PosWarShipLine.FindFirst() then begin
+//                 // Message('Second if');
+//                 // Message(PosWarShipLine."Posted Source No.");
+//                 // SalShip.Reset();
+//                 SalShip.SetRange("No.", PosWarShipLine."Posted Source No.");
+//                 if SalShip.FindFirst() then begin
+//                     // Message(SalShip."No.");
+//                     // Message('Third if');
+//                     UpdateToTempt(WSno, PosWarShip."No.", SalShip."No.", Description, Vehtyp, Expe);
+//                     PosWarShip.Description := Description;
+//                     PosWarShip."jenis Kendaraan" := Vehtyp;
+//                     PosWarShip.Expedisi := Expe;
+//                     PosWarShip.Modify();
+//                     SalShip.Description := Description;
+//                     SalShip."jenis Kendaraan" := Vehtyp;
+//                     SalShip.Expedisi := Expe;
+//                     SalShip.Modify();
+//                     // Message('Modify');
+//                 end;
+//             end;
+//         end;
+//     end;
+
+//     procedure UpdateToTempt(WSno: Code[50]; PWSno: Code[50]; DOno: Code[50]; Description: Text[300]; Vehtyp: Code[50]; Expe: Code[100])
+//     var
+//         TemptT: Record "IT Tempt Table";
+//     begin
+//         TemptT.Reset();
+//         TemptT.SetRange("No WS", WSno);
+//         TemptT.SetRange("No PWS", PWSno);
+//         TemptT.SetRange("No DO", DOno);
+//         if TemptT.FindFirst() then
+//             exit
+//         else begin
+//             TemptT.Init();
+//             TemptT."No WS" := WSno;
+//             TemptT."No PWS" := PWSno;
+//             TemptT."No DO" := DOno;
+//             TemptT.SJBP := Description;
+//             TemptT."Jenis Kendaraan" := Vehtyp;
+//             TemptT.Expedisi := Expe;
+//             TemptT.Insert();
+//         end;
+//     end;
+// }

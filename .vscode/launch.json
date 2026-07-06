@@ -1,0 +1,21 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Dharma Guna Wibawa",
+            "request": "launch",
+            "type": "al",
+            "environmentType": "Sandbox",
+            "environmentName": "Sandbox-090426-3",
+            // "environmentName": "Sandbox270426",
+            "startupObjectId": 9305,
+            "tenant": "d2e4f3b0-e05d-44b5-9985-2c9a472c7570",
+            "startupObjectType": "Page",
+            "breakOnError": "All",
+            "launchBrowser": true,
+            "enableLongRunningSqlStatements": true,
+            "enableSqlInformationDebugger": true,
+            // "schemaUpdateMode": "Recreate"
+        }
+    ]
+}
