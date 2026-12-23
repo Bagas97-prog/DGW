@@ -1,5 +1,16 @@
 pageextension 50215 "Posted Sales Invoice Ext IT" extends "Posted Sales Invoice"
 {
+    layout
+    {
+        addafter("Due Date")
+        {
+            field("Tempo Date"; Rec."Tempo Date")
+            {
+                ApplicationArea = All;
+            }
+
+        }
+    }
     // actions
     // {
     //     addafter(Print)

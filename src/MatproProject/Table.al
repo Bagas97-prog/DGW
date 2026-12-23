@@ -1,7 +1,6 @@
 table 50230 "Matpro Request"
 {
     DataClassification = ToBeClassified;
-
     fields
     {
         field(1; "Matpro Request No"; Code[30])
@@ -56,7 +55,8 @@ table 50230 "Matpro Request"
         {
             Caption = 'Status';
             DataClassification = ToBeClassified;
-            OptionMembers = " ","Released","Canceled","Partial Received","In Progress","Completed";
+            OptionMembers = " ","Released","Canceled","Partial Received","Completed","Closed";
+            // OptionMembers = " ","Released","Canceled","Partial Received","In Progress","Completed";
         }
         field(9; "Remaining Quantity"; Decimal)
         {
@@ -76,6 +76,16 @@ table 50230 "Matpro Request"
         field(12; "Profit Center"; Text[100])
         {
             Caption = 'Profit Center';
+            DataClassification = ToBeClassified;
+        }
+        field(13; "Request Date"; Date)
+        {
+            Caption = 'Request Date';
+            DataClassification = ToBeClassified;
+        }
+        field(14; "Approved Date"; Date)
+        {
+            Caption = 'Approved Date';
             DataClassification = ToBeClassified;
         }
     }

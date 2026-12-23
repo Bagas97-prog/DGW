@@ -5,9 +5,9 @@ page 50268 "Matpro Request"
     UsageCategory = Lists;
     ApplicationArea = All;
     SourceTable = "Matpro Request";
-    InsertAllowed = True;
-    DeleteAllowed = True;
-    ModifyAllowed = True;
+    InsertAllowed = False;
+    DeleteAllowed = False;
+    ModifyAllowed = False;
     layout
     {
         area(Content)
@@ -63,6 +63,37 @@ page 50268 "Matpro Request"
                 {
                     ApplicationArea = All;
                 }
+                field("Request Date"; Rec."Request Date")
+                {
+                    ApplicationArea = All;
+                }
+                field("Approved Date"; Rec."Approved Date")
+                {
+                    ApplicationArea = All;
+                }
+            }
+        }
+    }
+    actions
+    {
+        area(Processing)
+        {
+            action(Close)
+            {
+                ApplicationArea = All;
+                Caption = 'Close/Open';
+                Image = ReOpen;
+
+                trigger OnAction()
+                begin
+                    if Rec.Status in [Rec.Status::Canceled, Rec.Status::Completed] then
+                        Error('Request tidak dapat diubah.');
+                    if Rec.Status = Rec.Status::Closed then
+                        Rec.Status := Rec.Status::Released
+                    else
+                        Rec.Status := Rec.Status::Closed;
+                    CurrPage.Update(true);
+                end;
             }
         }
     }

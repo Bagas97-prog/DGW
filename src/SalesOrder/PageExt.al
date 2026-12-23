@@ -2,6 +2,17 @@ pageextension 50204 "Sales Order Card Extension" extends "Sales Order"
 {
     layout
     {
+        modify("Currency Code")
+        {
+            trigger OnAfterValidate()
+            var
+                SOLines: Record "Sales Line";
+                Customer: Record Customer;
+                Item: Record Item;
+            begin
+                validateLines();
+            end;
+        }
         addafter("Work Description")
         {
             field(Notes; Rec.Notes)
@@ -33,6 +44,13 @@ pageextension 50204 "Sales Order Card Extension" extends "Sales Order"
             {
                 ApplicationArea = All;
                 MultiLine = true;
+            }
+        }
+        addafter("Posting Date")
+        {
+            field("Tempo Type"; Rec."Tempo Type")
+            {
+                ApplicationArea = All;
             }
         }
         modify("Area")
@@ -217,5 +235,38 @@ pageextension 50204 "Sales Order Card Extension" extends "Sales Order"
             exit(0D);
         end;
         exit(0D);
+    end;
+
+    local procedure ValidateLines()
+    var
+        SOLines: Record "Sales Line";
+        Customer: Record Customer;
+        Item: Record Item;
+    begin
+        if Rec."Currency Code" = 'USD' then begin
+            Rec.Validate("VAT Bus. Posting Group", 'NONPKP');
+            SOLines.Reset();
+            SOLines.SetRange("Document Type", Rec."Document Type");
+            SOLines.SetRange("Document No.", Rec."No.");
+            if SOLines.FindSet() then begin
+                repeat
+                    SOLines.Validate("VAT Prod. Posting Group", 'NOVAT');
+                    SOLines.Modify(true);
+                until SOLines.Next() = 0;
+            end;
+        end else begin
+            Customer.Get(Rec."Sell-to Customer No.");
+            Rec.Validate("VAT Bus. Posting Group", Customer."VAT Bus. Posting Group");
+            SOLines.Reset();
+            SOLines.SetRange("Document Type", Rec."Document Type");
+            SOLines.SetRange("Document No.", Rec."No.");
+            if SOLines.FindSet() then begin
+                repeat
+                    Item.Get(SOLines."No.");
+                    SOLines.Validate("VAT Prod. Posting Group", Item."VAT Prod. Posting Group");
+                    SOLines.Modify(true);
+                until SOLines.Next() = 0;
+            end;
+        end;
     end;
 }

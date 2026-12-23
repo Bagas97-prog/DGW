@@ -91,6 +91,16 @@ page 50220 "Posted Sales Invoice Line IT"
                     Caption = 'Bill-to Address';
                     ApplicationArea = All;
                 }
+                field(TempoDate; TempoDate)
+                {
+                    Caption = 'Tempo Date';
+                    ApplicationArea = All;
+                }
+                field(TempoType; TempoType)
+                {
+                    Caption = 'Tempo Type';
+                    ApplicationArea = All;
+                }
             }
         }
     }
@@ -101,16 +111,24 @@ page 50220 "Posted Sales Invoice Line IT"
         RoundedUnitPrice: Decimal;
         UnitPriceAfterDiscount: Decimal;
         CustomerAddress: Text[250];
+        TempoDate: Date;
+        TempoType: Code[30];
 
     trigger OnAfterGetRecord()
     var
         customer: Record Customer;
         SalesInvoiceHeader: Record "Sales Invoice Header";
     begin
-        if SalesInvoiceHeader.get(Rec."Document No.") then
-            CustomerAddress := SalesInvoiceHeader."Bill-to Address"
-        else
+        if SalesInvoiceHeader.get(Rec."Document No.") then begin
+            TempoDate := SalesInvoiceHeader."Tempo Date";
+            TempoType := SalesInvoiceHeader."Tempo Type";
+            CustomerAddress := SalesInvoiceHeader."Bill-to Address";
+        end
+        else begin
+            TempoDate := 0D;
+            TempoType := '';
             CustomerAddress := '';
+        end;
         if customer.get(Rec."Sell-to Customer No.") then begin
             CustomerName := customer.Name;
             if customer."VAT Registration No." <> '' then begin

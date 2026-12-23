@@ -4,12 +4,6 @@ codeunit 50209 MatproProject
         tabledata "Item Ledger Entry" = r,
         tabledata "Matpro Request" = rimd;
 
-    // [ServiceEnabled]
-    // procedure Ping(): Text
-    // begin
-    //     exit('PONG');
-    // end;
-
     [ServiceEnabled]
     procedure GetRemainingQty(ItemCode: Code[20]) Result: Text
     var
@@ -48,7 +42,8 @@ codeunit 50209 MatproProject
     end;
 
     [ServiceEnabled]
-    procedure InsertMatproRequest(DocumentNo: Code[30]; LineNo: Integer; ItemCode: Code[20]; Quantity: Decimal; PIC: Text[100]; ProfitCenter: Text[100]) Result: Text
+    // procedure InsertMatproRequest(DocumentNo: Code[30]; LineNo: Integer; ItemCode: Code[20]; Quantity: Decimal; PIC: Text[100]; ProfitCenter: Text[100]) Result: Text
+    procedure InsertMatproRequest(DocumentNo: Code[30]; LineNo: Integer; ItemCode: Code[20]; Quantity: Decimal; PIC: Text[100]; ProfitCenter: Text[100]; RequestDate: Date; ApprovedDate: Date) Result: Text
     var
         Json: JsonObject;
         MatproRequest: Record "Matpro Request";
@@ -68,11 +63,14 @@ codeunit 50209 MatproProject
         MatproRequest."Matpro Request Line No" := LineNo;
         MatproRequest.PIC := PIC;
         MatproRequest."Profit Center" := ProfitCenter;
+        // MatproRequest."Request Date" := WorkDate();
+        MatproRequest."Request Date" := RequestDate;
+        MatproRequest."Approved Date" := ApprovedDate;
         MatproRequest.Validate(SKU, ItemCode);
         MatproRequest.Validate(Quantity, Quantity);
         MatproRequest."Remaining Quantity" := Quantity;
         MatproRequest.Status := MatproRequest.Status::Released;
-        MatproRequest.Insert();
+        MatproRequest.Insert(true);
         Json.Add('status', 'success');
         Json.Add('message', 'Data berhasil diinsert');
         Json.Add('documentNo', DocumentNo);
@@ -111,6 +109,9 @@ codeunit 50209 MatproProject
         Json: JsonObject;
         MatproRequest: Record "Matpro Request";
         varReceivedQuantity: Decimal;
+        varShippednotReceived: Decimal;
+        SOLine: Record "Sales Line";
+        ShippedQty: Decimal;
     begin
         if DocumentNo = '' then
             Error('DocumentNo wajib diisi');
@@ -120,22 +121,132 @@ codeunit 50209 MatproProject
             Error('Request dengan DocumentNo %1 dan LineNo %2 tidak ditemukan, gagal untuk menambah quantity received', DocumentNo, LineNo);
         if MatproRequest.Status = MatproRequest.Status::Canceled then
             Error('Request dengan DocumentNo %1 dan LineNo %2 sudah dibatalkan, gagal untuk menambah quantity received', DocumentNo, LineNo);
+        if MatproRequest.Status = MatproRequest.Status::Closed then
+            Error('Request dengan DocumentNo %1 dan LineNo %2 sudah ditutup, gagal untuk menambah quantity received', DocumentNo, LineNo);
         if MatproRequest.Status = MatproRequest.Status::Completed then
             Error('Request dengan DocumentNo %1 dan LineNo %2 sudah selesai, gagal untuk menambah quantity received', DocumentNo, LineNo);
         varReceivedQuantity := MatproRequest."Quantity Received" + ReceivedQuantity;
         if varReceivedQuantity > MatproRequest.Quantity then
             Error('Data dengan DocumentNo %1 dan LineNo %2 quantity received tidak bisa melebihi quantity requested, gagal untuk menambah quantity received', DocumentNo, LineNo);
-        if varReceivedQuantity > MatproRequest."Quantity Shipped" then
+        SOLine.SetRange("Matpro Request No", DocumentNo);
+        SOLine.SetRange("Matpro Request Line No", LineNo);
+        if SOLine.FindSet() then begin
+            SOLine.CalcSums("Quantity Shipped");
+            ShippedQty := SOLine."Quantity Shipped";
+        end
+        else
+            ShippedQty := 0;
+        varShippednotReceived := ShippedQty - MatproRequest."Quantity Received";
+        if ReceivedQuantity > varShippednotReceived then
             Error('Data dengan DocumentNo %1 dan LineNo %2 quantity received tidak bisa melebihi quantity shipped, gagal untuk menambah quantity received', DocumentNo, LineNo);
         if varReceivedQuantity = MatproRequest.Quantity then
             MatproRequest.Status := MatproRequest.Status::Completed else
-            MatproRequest.Status := MatproRequest.Status::"In Progress";
+            MatproRequest.Status := MatproRequest.Status::"Partial Received";
+        MatproRequest."Quantity Received" += ReceivedQuantity;
         MatproRequest.Modify();
         Json.Add('status', 'success');
         Json.Add('message', 'Data berhasil di update');
         Json.Add('documentNo', DocumentNo);
         Json.Add('lineNo', LineNo);
         Json.WriteTo(Result);
+        exit(Result);
+    end;
+
+    [ServiceEnabled]
+    procedure GetShippedQty(DocumentNo: Code[30]; LineNo: Integer) Result: Decimal
+    var
+        SOLine: Record "Sales Line";
+    begin
+        SOLine.SetRange("Matpro Request No", DocumentNo);
+        SOLine.SetRange("Matpro Request Line No", LineNo);
+        SOLine.CalcSums("Quantity Shipped");
+        exit(SOLine."Quantity Shipped");
+    end;
+
+    [ServiceEnabled]
+    procedure GetShipmentData(MatproRequestNo: Code[50]; MatproRequestLineNo: Integer): Text
+    var
+        SalesLine: Record "Sales Line";
+        SalesShipmentLine: Record "Sales Shipment Line";
+        SalesShipmentHeader: Record "Sales Shipment Header";
+
+        ShipmentArray: JsonArray;
+        ShipmentObject: JsonObject;
+        ResponseObject: JsonObject;
+
+        Result: Text;
+    begin
+        // Filter Sales Order Line berdasarkan Matpro Request
+        SalesLine.Reset();
+        SalesLine.SetRange("Document Type", SalesLine."Document Type"::Order);
+        SalesLine.SetRange("Matpro Request No", MatproRequestNo);
+        SalesLine.SetRange("Matpro Request Line No", MatproRequestLineNo);
+
+        if SalesLine.FindSet() then
+            repeat
+                // Cari shipment berdasarkan Sales Order No. dan Line No.
+                SalesShipmentLine.Reset();
+                SalesShipmentLine.SetRange(
+                    "Order No.",
+                    SalesLine."Document No."
+                );
+                SalesShipmentLine.SetRange(
+                    "Order Line No.",
+                    SalesLine."Line No."
+                );
+
+                if SalesShipmentLine.FindSet() then
+                    repeat
+                        // Ambil Posting Date dari Shipment Header
+                        if SalesShipmentHeader.Get(
+                            SalesShipmentLine."Document No."
+                        ) then begin
+
+                            Clear(ShipmentObject);
+
+                            ShipmentObject.Add(
+                                'documentNo',
+                                SalesShipmentLine."Document No."
+                            );
+
+                            ShipmentObject.Add(
+                                'shipToName',
+                                    SalesShipmentHeader."Ship-to Name"
+                            );
+
+                            ShipmentObject.Add(
+                                'shipToAddress',
+                                    SalesShipmentHeader."Ship-to Address"
+                            );
+
+                            ShipmentObject.Add(
+                                'quantity',
+                                SalesShipmentLine.Quantity
+                            );
+
+                            ShipmentObject.Add(
+                                'postingDate',
+                                Format(
+                                    SalesShipmentHeader."Posting Date",
+                                    0,
+                                    9
+                                )
+                            );
+
+                            ShipmentArray.Add(ShipmentObject);
+                        end;
+                    until SalesShipmentLine.Next() = 0;
+
+            until SalesLine.Next() = 0;
+
+        // Bungkus array menjadi JSON response
+        ResponseObject.Add('success', true);
+        ResponseObject.Add('matproRequestNo', MatproRequestNo);
+        ResponseObject.Add('matproRequestLineNo', MatproRequestLineNo);
+        ResponseObject.Add('data', ShipmentArray);
+
+        ResponseObject.WriteTo(Result);
+
         exit(Result);
     end;
 }

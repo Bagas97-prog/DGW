@@ -35,11 +35,26 @@ page 50269 "API Matpro Item"
                 {
                     ApplicationArea = All;
                 }
+                field(inventory; Rec.Inventory)
+                {
+                    ApplicationArea = All;
+                }
                 field("baseUOM"; Rec."Base Unit of Measure")
+                {
+                    ApplicationArea = All;
+                }
+                field("Harga"; Rec."Harga Matpro (Est)")
                 {
                     ApplicationArea = All;
                 }
             }
         }
     }
+    trigger OnOpenPage()
+    begin
+        Rec.SetRange(Blocked, false);
+        Rec.SetRange("Matpro Bundling", false);
+        Rec.SetFilter("Inventory Posting Group", 'MATPRO');
+        Rec.SetFilter("Gen. Prod. Posting Group", 'MATPRO');
+    end;
 }
